@@ -1,0 +1,907 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🌿 紅黃綠作息行事曆</title>
+  <style>
+    :root {
+      --bg: #f6f8f7;
+      --card: #ffffff;
+      --primary: #2e7d32;
+      --primary-dark: #1b5e20;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --red-bg: #fee2e2;
+      --red-border: #ef4444;
+      --red-text: #b91c1c;
+      --yellow-bg: #fef9c3;
+      --yellow-border: #eab308;
+      --yellow-text: #a16207;
+      --green-bg: #dcfce7;
+      --green-border: #22c55e;
+      --green-text: #15803d;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: "Microsoft JhengHei", "PingFang TC", -apple-system, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .screen {
+      display: none;
+      min-height: 100vh;
+      padding: 20px 16px;
+    }
+
+    .screen.active {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #calendarScreen.active {
+      justify-content: flex-start;
+      padding-top: 20px;
+    }
+
+    .welcome-card {
+      background: var(--card);
+      border-radius: 16px;
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.07);
+      padding: 32px 24px;
+      max-width: 440px;
+      width: 100%;
+      text-align: center;
+    }
+
+    .lights-bar {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .light-dot {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+    }
+
+    .light-dot.r { background: #ef4444; }
+    .light-dot.y { background: #eab308; }
+    .light-dot.g { background: #22c55e; }
+
+    .btn-main {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 13px 24px;
+      font-size: 1.05rem;
+      font-weight: bold;
+      cursor: pointer;
+      width: 100%;
+      transition: background 0.15s;
+    }
+
+    .btn-main:hover {
+      background: var(--primary-dark);
+    }
+
+    .qr-wrap {
+      margin-top: 24px;
+      padding-top: 20px;
+      border-top: 1px dashed var(--border);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .qr-frame {
+      background: #fff;
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-top: 10px;
+    }
+
+    .qr-frame img {
+      width: 180px;
+      height: 180px;
+      display: block;
+    }
+
+    .role-options {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 20px;
+    }
+
+    .role-card {
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      background: #fff;
+      padding: 18px 12px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      transition: 0.15s;
+    }
+
+    .role-card:hover {
+      border-color: var(--primary);
+      background: #f0fdf4;
+    }
+
+    .auth-panel {
+      display: none;
+      margin-top: 18px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      text-align: left;
+    }
+
+    .auth-panel.active {
+      display: block;
+    }
+
+    .auth-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    input[type="text"], input[type="password"], select {
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      padding: 9px 12px;
+      font-size: 1rem;
+      background: #fff;
+    }
+
+    .auth-row input {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .err-tip {
+      color: #dc2626;
+      font-size: 0.85rem;
+      margin-top: 6px;
+      display: none;
+    }
+
+    /* 主行事曆版面：維持原版簡潔清晰結構 */
+    .cal-container {
+      max-width: 760px;
+      width: 100%;
+      background: var(--card);
+      border-radius: 16px;
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.06);
+      padding: 22px 20px;
+    }
+
+    .nav-strip {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding-bottom: 12px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .role-tag {
+      font-size: 0.85rem;
+      font-weight: bold;
+      padding: 4px 12px;
+      border-radius: 999px;
+    }
+
+    .role-tag.author {
+      background: #dcfce7;
+      color: #166534;
+    }
+
+    .role-tag.visitor {
+      background: #e0f2fe;
+      color: #075985;
+    }
+
+    .sync-label {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-left: 6px;
+    }
+
+    .btn-lite {
+      background: #fff;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 0.88rem;
+      cursor: pointer;
+      color: var(--text);
+    }
+
+    .btn-lite:hover {
+      background: #f3f4f6;
+    }
+
+    .cal-title {
+      margin: 0 0 4px;
+      font-size: 1.6rem;
+      font-weight: bold;
+    }
+
+    .today-line {
+      color: var(--muted);
+      font-size: 0.95rem;
+      margin-bottom: 14px;
+    }
+
+    .filter-box {
+      background: #f9fafb;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .filter-line {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.95rem;
+    }
+
+    .filter-line select {
+      padding: 5px 8px;
+      font-size: 0.95rem;
+    }
+
+    .legend-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 10px;
+      font-size: 0.92rem;
+    }
+
+    .legend-pill {
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-weight: 500;
+    }
+
+    .legend-pill.r { background: var(--red-bg); color: var(--red-text); }
+    .legend-pill.y { background: var(--yellow-bg); color: var(--yellow-text); }
+    .legend-pill.g { background: var(--green-bg); color: var(--green-text); }
+
+    .guide-line {
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin-bottom: 14px;
+    }
+
+    .slots-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .slot-item {
+      display: grid;
+      grid-template-columns: 115px 1fr auto;
+      align-items: center;
+      gap: 10px;
+      padding: 11px 14px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border);
+      background: #fff;
+      transition: 0.12s;
+    }
+
+    .slot-item.visitor-readonly {
+      grid-template-columns: 115px 1fr;
+    }
+
+    .slot-item.st-red {
+      background: var(--red-bg);
+      border-color: var(--red-border);
+    }
+
+    .slot-item.st-yellow {
+      background: var(--yellow-bg);
+      border-color: var(--yellow-border);
+    }
+
+    .slot-item.st-green {
+      background: var(--green-bg);
+      border-color: var(--green-border);
+    }
+
+    .time-col {
+      font-weight: bold;
+      font-size: 0.98rem;
+      white-space: nowrap;
+    }
+
+    .content-col {
+      min-height: 26px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .content-col.editable {
+      cursor: pointer;
+    }
+
+    .content-col.readonly {
+      cursor: default;
+      user-select: none;
+    }
+
+    .state-text {
+      font-weight: bold;
+      font-size: 0.92rem;
+    }
+
+    .note-text {
+      font-size: 0.9rem;
+      color: #374151;
+      margin-top: 2px;
+      word-break: break-word;
+    }
+
+    /* 彈窗 */
+    .modal-mask {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.45);
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 999;
+    }
+
+    .modal-mask.active {
+      display: flex;
+    }
+
+    .modal-card {
+      background: #fff;
+      border-radius: 14px;
+      padding: 20px;
+      max-width: 400px;
+      width: 100%;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+    }
+
+    .modal-card input {
+      width: 100%;
+      margin-top: 8px;
+    }
+
+    .chips-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 12px 0;
+    }
+
+    .chip-btn {
+      background: #f3f4f6;
+      border: 1px solid #d1d5db;
+      border-radius: 999px;
+      padding: 4px 12px;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+
+    .chip-btn:hover {
+      background: #e5e7eb;
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    @media (max-width: 540px) {
+      .slot-item {
+        grid-template-columns: 98px 1fr auto;
+        padding: 10px;
+      }
+      .slot-item.visitor-readonly {
+        grid-template-columns: 98px 1fr;
+      }
+      .role-options {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 第一頁：啟動首頁（手機掃描 QR Code 與電腦開啟皆從此頁開始） -->
+  <section id="welcomeScreen" class="screen active">
+    <div class="welcome-card">
+      <div class="lights-bar">
+        <span class="light-dot r"></span>
+        <span class="light-dot y"></span>
+        <span class="light-dot g"></span>
+      </div>
+      <h1 style="margin:0 0 8px; font-size:1.75rem;">🌿 紅綠燈行事曆</h1>
+      <p style="color:var(--muted); margin:0 0 22px; font-size:0.95rem;">
+        用紅、黃、綠三色直覺查看每日時段狀態
+      </p>
+      <button class="btn-main" onclick="openRoleScreen()">點擊開始</button>
+
+      <div class="qr-wrap">
+        <div style="font-size:0.9rem; font-weight:bold; color:var(--muted);">
+          📱 手機掃描 QR Code 同步查看
+        </div>
+        <div class="qr-frame">
+          <img id="qrImage" alt="QR Code" />
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 第二頁：身份選擇（按下「點擊開始」後進入此頁） -->
+  <section id="roleScreen" class="screen">
+    <div class="welcome-card">
+      <h2 style="margin:0 0 8px; font-size:1.4rem;">請選擇您的身份</h2>
+      <p style="color:var(--muted); margin:0; font-size:0.9rem;">
+        訪客僅供檢視與調整查詢日期；作者驗證後可編輯排程
+      </p>
+
+      <div class="role-options">
+        <button class="role-card" onclick="enterAsVisitor()">
+          <span style="font-size:1.9rem;">👀</span>
+          <strong style="font-size:1.05rem;">訪客</strong>
+          <span style="font-size:0.8rem; color:var(--muted);">僅供檢視與調整日期時段</span>
+        </button>
+
+        <button class="role-card" onclick="revealAuthorBox()">
+          <span style="font-size:1.9rem;">✍️</span>
+          <strong style="font-size:1.05rem;">作者</strong>
+          <span style="font-size:0.8rem; color:var(--muted);">需輸入專屬驗證名稱</span>
+        </button>
+      </div>
+
+      <!-- 無任何名稱提示，確保隱私 -->
+      <div id="authorPanel" class="auth-panel">
+        <label for="secretInput" style="font-weight:bold; font-size:0.9rem;">請輸入作者驗證名稱：</label>
+        <div class="auth-row">
+          <input type="password" id="secretInput" placeholder="請輸入驗證名稱" autocomplete="off" onkeyup="if(event.key==='Enter') checkAuthor()" />
+          <button class="btn-main" style="width:auto; padding:9px 18px; font-size:0.95rem;" onclick="checkAuthor()">確認</button>
+        </div>
+        <div id="authErr" class="err-tip">驗證未通過，請重新確認輸入內容。</div>
+      </div>
+
+      <div style="margin-top:18px;">
+        <button class="btn-lite" onclick="openWelcomeScreen()">← 返回首頁</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 第三頁：主行事曆畫面 -->
+  <section id="calendarScreen" class="screen">
+    <div class="cal-container">
+      <div class="nav-strip">
+        <div>
+          <span id="roleTag" class="role-tag visitor">👀 訪客模式</span>
+          <span id="syncLabel" class="sync-label">● 載入中</span>
+        </div>
+        <div style="display:flex; gap:6px;">
+          <button class="btn-lite" onclick="openRoleScreen()">切換身份</button>
+          <button class="btn-lite" onclick="openWelcomeScreen()">返回首頁</button>
+        </div>
+      </div>
+
+      <h1 class="cal-title">🌿 紅黃綠作息行事曆</h1>
+      <div id="todayLine" class="today-line">今天是：載入中...</div>
+
+      <div class="filter-box">
+        <div class="filter-line">
+          <span>跳轉日期：</span>
+          <select id="selYear" onchange="handleDateChange()"></select> 年
+          <select id="selMonth" onchange="handleDateChange()"></select> 月
+          <select id="selDay" onchange="drawSlots()"></select> 日
+          <button class="btn-lite" onclick="jumpToday()">回到今天</button>
+        </div>
+        <div class="filter-line">
+          <span>顯示時段：</span>
+          <select id="selStart" onchange="drawSlots()"></select>
+          <span>至</span>
+          <select id="selEnd" onchange="drawSlots()"></select>
+        </div>
+      </div>
+
+      <div class="legend-bar">
+        <div class="legend-pill r">🔴 紅燈：忙碌 / 重要行程</div>
+        <div class="legend-pill y">🟡 黃燈：待確認 / 休息準備</div>
+        <div class="legend-pill g">🟢 綠燈：有空 / 可安排活動</div>
+      </div>
+
+      <div id="guideLine" class="guide-line">💡 點擊格子可切換顏色，點「備註」可寫字</div>
+
+      <div id="slotsWrap" class="slots-wrap"></div>
+    </div>
+  </section>
+
+  <!-- 編輯時段備註彈窗（僅作者模式可開啟） -->
+  <div id="noteMask" class="modal-mask">
+    <div class="modal-card">
+      <h3 style="margin:0; font-size:1.15rem;">編輯時段備註（<span id="modalTimeTitle"></span>）</h3>
+      <input type="text" id="noteField" placeholder="請輸入備註內容..." />
+      <div class="chips-wrap">
+        <button class="chip-btn" onclick="addChip('看醫生')">看醫生</button>
+        <button class="chip-btn" onclick="addChip('量血壓')">量血壓</button>
+        <button class="chip-btn" onclick="addChip('里民活動')">里民活動</button>
+        <button class="chip-btn" onclick="addChip('巡守服務')">巡守服務</button>
+        <button class="chip-btn" onclick="addChip('午休')">午休</button>
+        <button class="chip-btn" onclick="addChip('家人聚餐')">家人聚餐</button>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-lite" onclick="closeNoteModal()">取消</button>
+        <button class="btn-lite" style="color:#dc2626;" onclick="clearNoteField()">清除文字</button>
+        <button class="btn-main" style="width:auto; padding:7px 16px; font-size:0.9rem;" onclick="confirmNote()">儲存</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 【雲端同步設定】填入你的 Firebase Realtime Database 網址即可跨裝置即時同步
+    // 範例："https://你的專案名稱-default-rtdb.firebaseio.com"
+    // =========================================================================
+    const FIREBASE_DB_URL = "YOUR_FIREBASE_DATABASE_URL";
+
+    const _0x4a = "Melody";
+    let roleMode = "visitor"; // 預設嚴格為訪客唯讀狀態
+    let calendarStore = {};
+    let activeHour = null;
+    let pollHandle = null;
+
+    const cloudReady = FIREBASE_DB_URL && FIREBASE_DB_URL.startsWith("https://");
+
+    window.addEventListener("DOMContentLoaded", () => {
+      // QR Code 直接指向與電腦版完全一致的網址，手機掃碼後流程與電腦版 100% 相同
+      const targetUrl = window.location.protocol === "file:"
+        ? "https://412066.github.io/RAG-Status-Calendar/"
+        : window.location.origin + window.location.pathname;
+
+      document.getElementById("qrImage").src =
+        "https://api.qrserver.com/v1/create-qr-code/?size=200x200&color=1b5e20&data=" + encodeURIComponent(targetUrl);
+
+      setupDates();
+      setupHours();
+      startSync();
+    });
+
+    function showPage(id) {
+      document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+      document.getElementById(id).classList.add("active");
+    }
+
+    function openWelcomeScreen() {
+      // 返回首頁時重設身份為訪客，確保安全
+      roleMode = "visitor";
+      closeNoteModal();
+      showPage("welcomeScreen");
+    }
+
+    function openRoleScreen() {
+      roleMode = "visitor";
+      closeNoteModal();
+      document.getElementById("authorPanel").classList.remove("active");
+      document.getElementById("authErr").style.display = "none";
+      document.getElementById("secretInput").value = "";
+      showPage("roleScreen");
+    }
+
+    function enterAsVisitor() {
+      roleMode = "visitor";
+      launchCalendar();
+    }
+
+    function revealAuthorBox() {
+      document.getElementById("authorPanel").classList.add("active");
+      document.getElementById("secretInput").focus();
+    }
+
+    function checkAuthor() {
+      const val = document.getElementById("secretInput").value.trim();
+      if (val.toLowerCase() === _0x4a.toLowerCase()) {
+        roleMode = "author";
+        document.getElementById("authErr").style.display = "none";
+        document.getElementById("secretInput").value = "";
+        launchCalendar();
+      } else {
+        roleMode = "visitor";
+        document.getElementById("authErr").style.display = "block";
+      }
+    }
+
+    function launchCalendar() {
+      const tag = document.getElementById("roleTag");
+      const guide = document.getElementById("guideLine");
+      if (roleMode === "author") {
+        tag.className = "role-tag author";
+        tag.textContent = "✍️ 作者模式（可編輯）";
+        guide.textContent = "💡 點擊格子可切換顏色，點「備註」可寫字";
+      } else {
+        tag.className = "role-tag visitor";
+        tag.textContent = "👀 訪客模式（僅供檢視）";
+        guide.textContent = "ℹ️ 目前為訪客模式，僅供檢視行程與調整查詢日期時段（無法修改內容）";
+      }
+      showPage("calendarScreen");
+      drawSlots();
+    }
+
+    function startSync() {
+      const lbl = document.getElementById("syncLabel");
+      if (cloudReady) {
+        pullCloud();
+        if (pollHandle) clearInterval(pollHandle);
+        pollHandle = setInterval(pullCloud, 3000);
+      } else {
+        try {
+          const raw = localStorage.getItem("rag_calendar_data");
+          calendarStore = raw ? JSON.parse(raw) : {};
+        } catch (e) {
+          calendarStore = {};
+        }
+        lbl.textContent = "● 單機模式（填入雲端網址可跨裝置同步）";
+        lbl.style.color = "#b45309";
+        drawSlots();
+      }
+    }
+
+    async function pullCloud() {
+      const lbl = document.getElementById("syncLabel");
+      try {
+        const endpoint = FIREBASE_DB_URL.replace(/\/$/, "") + "/melody_calendar.json";
+        const res = await fetch(endpoint);
+        if (!res.ok) throw new Error();
+        const data = await res.json();
+        calendarStore = data || {};
+        lbl.textContent = "● 雲端已同步";
+        lbl.style.color = "#15803d";
+        drawSlots();
+      } catch (e) {
+        lbl.textContent = "● 雲端未連線";
+        lbl.style.color = "#b91c1c";
+      }
+    }
+
+    async function pushCloud() {
+      // 雙重權限把關：非作者絕不寫入資料
+      if (roleMode !== "author") return;
+
+      if (cloudReady) {
+        const lbl = document.getElementById("syncLabel");
+        try {
+          lbl.textContent = "● 儲存中...";
+          const endpoint = FIREBASE_DB_URL.replace(/\/$/, "") + "/melody_calendar.json";
+          await fetch(endpoint, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(calendarStore)
+          });
+          lbl.textContent = "● 雲端已同步";
+          lbl.style.color = "#15803d";
+        } catch (e) {
+          lbl.textContent = "● 儲存失敗";
+          lbl.style.color = "#b91c1c";
+        }
+      } else {
+        try {
+          localStorage.setItem("rag_calendar_data", JSON.stringify(calendarStore));
+        } catch (e) {}
+      }
+    }
+
+    function setupDates() {
+      const now = new Date();
+      const days = ["日", "一", "二", "三", "四", "五", "六"];
+      document.getElementById("todayLine").textContent =
+        "今天是：" + now.getFullYear() + " 年 " + (now.getMonth() + 1) + " 月 " + now.getDate() + " 日（星期" + days[now.getDay()] + "）";
+
+      const yEl = document.getElementById("selYear");
+      const mEl = document.getElementById("selMonth");
+      for (let y = now.getFullYear() - 1; y <= now.getFullYear() + 2; y++) {
+        yEl.add(new Option(y, y));
+      }
+      for (let m = 1; m <= 12; m++) {
+        mEl.add(new Option(m, m));
+      }
+      jumpToday(false);
+    }
+
+    function jumpToday(redraw = true) {
+      const now = new Date();
+      document.getElementById("selYear").value = now.getFullYear();
+      document.getElementById("selMonth").value = now.getMonth() + 1;
+      fillDays(now.getDate());
+      if (redraw) drawSlots();
+    }
+
+    function handleDateChange() {
+      const cur = parseInt(document.getElementById("selDay").value, 10) || 1;
+      fillDays(cur);
+      drawSlots();
+    }
+
+    function fillDays(targetDay) {
+      const y = parseInt(document.getElementById("selYear").value, 10);
+      const m = parseInt(document.getElementById("selMonth").value, 10);
+      const maxD = new Date(y, m, 0).getDate();
+      const dEl = document.getElementById("selDay");
+      dEl.innerHTML = "";
+      for (let d = 1; d <= maxD; d++) {
+        dEl.add(new Option(d, d));
+      }
+      dEl.value = Math.min(targetDay, maxD);
+    }
+
+    function setupHours() {
+      const sEl = document.getElementById("selStart");
+      const eEl = document.getElementById("selEnd");
+      for (let h = 0; h <= 23; h++) {
+        const txt = String(h).padStart(2, "0") + ":00";
+        sEl.add(new Option(txt, h));
+        eEl.add(new Option(txt, h));
+      }
+      sEl.value = 8;
+      eEl.value = 21;
+    }
+
+    function currentDateKey() {
+      const y = document.getElementById("selYear").value;
+      const m = String(document.getElementById("selMonth").value).padStart(2, "0");
+      const d = String(document.getElementById("selDay").value).padStart(2, "0");
+      return y + "-" + m + "-" + d;
+    }
+
+    function drawSlots() {
+      const key = currentDateKey();
+      const dayObj = calendarStore[key] || {};
+      let s = parseInt(document.getElementById("selStart").value, 10);
+      let e = parseInt(document.getElementById("selEnd").value, 10);
+      if (s > e) { const t = s; s = e; e = t; }
+
+      const wrap = document.getElementById("slotsWrap");
+      wrap.innerHTML = "";
+
+      const isAuthor = (roleMode === "author");
+
+      const meta = {
+        none: { cls: "", label: "⚪ 未設定" },
+        green: { cls: "st-green", label: "🟢 綠燈：有空 / 可安排活動" },
+        yellow: { cls: "st-yellow", label: "🟡 黃燈：待確認 / 休息準備" },
+        red: { cls: "st-red", label: "🔴 紅燈：忙碌 / 重要行程" }
+      };
+
+      for (let h = s; h <= e; h++) {
+        const hStr = String(h).padStart(2, "0");
+        const item = dayObj[hStr] || { status: "none", note: "" };
+        const info = meta[item.status] || meta.none;
+
+        const row = document.createElement("div");
+        row.className = "slot-item " + info.cls + (isAuthor ? "" : " visitor-readonly");
+
+        const tCol = document.createElement("div");
+        tCol.className = "time-col";
+        tCol.textContent = hStr + ":00 - " + String(h + 1).padStart(2, "0") + ":00";
+
+        const cCol = document.createElement("div");
+        cCol.className = "content-col " + (isAuthor ? "editable" : "readonly");
+        cCol.innerHTML = '<div class="state-text">' + info.label + '</div>' +
+          (item.note ? '<div class="note-text">📝 ' + safeText(item.note) + '</div>' : '');
+
+        if (isAuthor) {
+          cCol.onclick = () => toggleColor(key, hStr);
+        }
+
+        row.appendChild(tCol);
+        row.appendChild(cCol);
+
+        // 僅作者模式才產生「備註」操作按鈕，訪客模式完全無編輯元件
+        if (isAuthor) {
+          const bCol = document.createElement("div");
+          const btn = document.createElement("button");
+          btn.className = "btn-lite";
+          btn.textContent = "備註";
+          btn.onclick = () => openNoteModal(hStr);
+          bCol.appendChild(btn);
+          row.appendChild(bCol);
+        }
+
+        wrap.appendChild(row);
+      }
+    }
+
+    function toggleColor(dateKey, hStr) {
+      if (roleMode !== "author") return;
+      if (!calendarStore[dateKey]) calendarStore[dateKey] = {};
+      const cur = calendarStore[dateKey][hStr] || { status: "none", note: "" };
+      const seq = ["none", "green", "yellow", "red"];
+      const next = seq[(seq.indexOf(cur.status) + 1) % seq.length];
+
+      calendarStore[dateKey][hStr] = { status: next, note: cur.note || "" };
+      pushCloud();
+      drawSlots();
+    }
+
+    function openNoteModal(hStr) {
+      if (roleMode !== "author") return;
+      activeHour = hStr;
+      const key = currentDateKey();
+      const cur = (calendarStore[key] && calendarStore[key][hStr]) || { status: "none", note: "" };
+      document.getElementById("modalTimeTitle").textContent = hStr + ":00";
+      document.getElementById("noteField").value = cur.note || "";
+      document.getElementById("noteMask").classList.add("active");
+    }
+
+    function closeNoteModal() {
+      document.getElementById("noteMask").classList.remove("active");
+      activeHour = null;
+    }
+
+    function addChip(txt) {
+      if (roleMode !== "author") return;
+      const f = document.getElementById("noteField");
+      f.value = f.value ? f.value + "、" + txt : txt;
+    }
+
+    function clearNoteField() {
+      if (roleMode !== "author") return;
+      document.getElementById("noteField").value = "";
+    }
+
+    function confirmNote() {
+      if (!activeHour || roleMode !== "author") return;
+      const key = currentDateKey();
+      if (!calendarStore[key]) calendarStore[key] = {};
+      const cur = calendarStore[key][activeHour] || { status: "none", note: "" };
+      calendarStore[key][activeHour] = {
+        status: cur.status || "none",
+        note: document.getElementById("noteField").value.trim()
+      };
+      pushCloud();
+      closeNoteModal();
+      drawSlots();
+    }
+
+    function safeText(s) {
+      return s.replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+    }
+  </script>
+</body>
+</html>
